@@ -1,6 +1,6 @@
 # NvimSourceCodeAccess
 
-A lightweight Unreal Engine source code accessor plugin that lets the Unreal Editor open C++ files in Neovim on Linux.
+A lightweight Unreal Engine source code accessor plugin that lets the Unreal Editor open C++ files in Neovim on Linux and Windows.
 
 It is intended as a simple replacement for the built-in editor integrations when you want Unreal's **"Open C++ Class"** and related actions to target Neovim instead of CLion, VS Code, Rider, etc.
 
@@ -10,15 +10,19 @@ Adds Nvim as an alterative under source code editors in unreal.
 
 When Unreal asks to open a source file, the plugin does this:
 
-1. Checks for a running Neovim server at:
+1. Looks for `nvim` and optional `nvr` on `PATH`.
 
-   `/tmp/nvim-ue`
+2. If `nvr` exists, it tries to open the requested file in an existing Neovim server:
 
-2. If that server exists, it uses `nvr` to open the requested file in the existing Neovim session.
+   - Linux: `/tmp/nvim-ue`
+   - Windows: `\\.\pipe\nvim-ue`
 
-3. If no server exists, it launches a new terminal and starts:
+3. If `nvr` is missing or cannot connect, it launches a new Neovim session. When `nvr` is available, that session is started with the fixed server name for future reuse:
 
-   `nvim --listen /tmp/nvim-ue <file>`
+   - Linux: a terminal running `nvim --listen /tmp/nvim-ue <file>`
+   - Windows: `cmd.exe /C start "" nvim.exe --listen \\.\pipe\nvim-ue <file>`
+
+   Without `nvr`, the plugin launches plain `nvim <file>`.
 
 This gives you:
 
@@ -31,19 +35,29 @@ This gives you:
 Currently intended for:
 
 - Linux
+- Windows / Win64
 - Unreal Engine 5.7
 
 ## Dependencies
 
 ### Required
 
-- `nvim` available on `PATH`
+- Linux: `nvim` available on `PATH`
+- Windows: `nvim.exe` available on `PATH`
 
 ### Recommended
 
-- `nvr` available on `PATH`
+- Linux: `nvr` available on `PATH`
+- Windows: `nvr.exe` available on `PATH`
 
 `nvr` is what allows the plugin to reuse an already-running Neovim session. Without it, the plugin can still launch a fresh Neovim instance, but it will not reopen files inside the existing session.
+
+### Executable overrides
+
+If Unreal is launched from an environment that does not inherit your shell `PATH`, set these environment variables before starting the editor:
+
+- `NVIM_SOURCE_CODE_ACCESS_NVIM`: full path to `nvim` or `nvim.exe`
+- `NVIM_SOURCE_CODE_ACCESS_NVR`: full path to `nvr` or `nvr.exe`
 
 ### Terminal fallback
 
@@ -57,7 +71,7 @@ The plugin will try these terminals, in this order, when it needs to start a fre
 - `konsole`
 - `xterm`
 
-At least one of those should exist on the system.
+At least one of those should exist on Linux. Windows starts Neovim through `cmd.exe /C start`.
 
 ## How it works
 
@@ -73,14 +87,15 @@ Once selected, Unreal will use this plugin when opening source files from the ed
 
 ## Server behavior
 
-The plugin uses a fixed Neovim server socket path:
+The plugin uses a fixed Neovim server name:
 
-`/tmp/nvim-ue`
+- Linux: `/tmp/nvim-ue`
+- Windows: `\\.\pipe\nvim-ue`
 
 That means:
 
-- the first file opened from Unreal starts Neovim with `--listen /tmp/nvim-ue`
-- later file opens reuse that session through `nvr --servername /tmp/nvim-ue`
+- when `nvr` is installed, the first file opened from Unreal starts Neovim with `--listen <server-name>`
+- later file opens reuse that session through `nvr --servername <server-name>`
 
 If you close that Neovim instance, the next file opened from Unreal will start a new one.
 
@@ -88,15 +103,22 @@ If you close that Neovim instance, the next file opened from Unreal will start a
 
 - This plugin is not project-path specific.
 - It does not hardcode a username, home directory, Unreal project path, or engine path.
-- The only hardcoded runtime value is the Neovim server path: `/tmp/nvim-ue`.
-- It is currently Linux-specific.
+- The only hardcoded runtime value is the Neovim server name.
 
 ## Limitations
 
 - Reuse of an existing Neovim session depends on `nvr`.
-- The plugin assumes `nvim` and terminal executables are discoverable through `PATH`.
+- The plugin assumes `nvim` and Linux terminal executables are discoverable through `PATH`, unless overridden with environment variables.
 - The terminal fallback order is static.
-- The Neovim server path is currently hardcoded instead of configurable.
+- The Neovim server name is currently hardcoded instead of configurable.
+
+## Windows validation
+
+On a Windows host with Unreal Engine 5.7 and Visual Studio 2022 build tools installed, package the plugin with:
+
+```bat
+Engine\Build\BatchFiles\RunUAT.bat BuildPlugin -Plugin=C:\path\to\NvimSourceCodeAccess.uplugin -Package=C:\Temp\NvimSourceCodeAccessBuild -TargetPlatforms=Win64 -NoSubmit
+```
 
 ## Installation layout
 

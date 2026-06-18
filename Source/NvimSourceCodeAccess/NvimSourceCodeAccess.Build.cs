@@ -8,19 +8,10 @@ public class NvimSourceCodeAccess : ModuleRules
 
         PublicDependencyModuleNames.AddRange(new[]
         {
-            "Core"
+            "Core",
+            "SourceCodeAccess"
         });
 
-        PrivateDependencyModuleNames.AddRange(new[]
-        {
-            "Core",
-            "CoreUObject",
-            "DesktopPlatform",
-            "DeveloperSettings",
-            "Projects",
-            "SourceCodeAccess",
-            "Slate",
-            "SlateCore"
-        });
+        ShortName = "NvimSCA";
     }
 }

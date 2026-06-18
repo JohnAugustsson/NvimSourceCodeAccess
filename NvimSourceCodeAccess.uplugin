@@ -12,8 +12,12 @@
   "Modules": [
     {
       "Name": "NvimSourceCodeAccess",
-      "Type": "Editor",
-      "LoadingPhase": "Default"
+      "Type": "UncookedOnly",
+      "LoadingPhase": "Default",
+      "PlatformAllowList": [
+        "Win64",
+        "Linux"
+      ]
     }
   ]
 }

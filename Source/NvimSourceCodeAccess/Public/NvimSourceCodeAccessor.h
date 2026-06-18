@@ -27,4 +27,12 @@ public:
 private:
   bool LaunchNvim(const FString &FilePath, int32 LineNumber,
                   int32 ColumnNumber) const;
+  bool TryOpenWithNvr(const FString &FilePath, int32 LineNumber,
+                      int32 ColumnNumber) const;
+  bool LaunchNewNvim(const FString &FilePath, int32 LineNumber,
+                     int32 ColumnNumber) const;
+
+  FString NvimExecutablePath;
+  FString NvrExecutablePath;
+  bool bHasNvim = false;
 };
